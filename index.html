@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ModaStyle - Loja de Roupas com Firebase</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Importar Firebase (versão modular)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        
+        // Configuração do Firebase (SUBSTITUA PELOS SEUS DADOS!)
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY",
+            authDomain: "SEU_AUTH_DOMAIN",
+            projectId: "SEU_PROJECT_ID",
+            storageBucket: "SEU_STORAGE_BUCKET",
+            messagingSenderId: "SEU_MESSAGING_SENDER_ID",
+            appId: "SEU_APP_ID"
+        };
+        
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        
+        // Tornar disponível globalmente
+        window.db = db;
+        window.auth = auth;
+        window.collection = collection;
+        window.addDoc = addDoc;
+        window.getDocs = getDocs;
+        window.query = query;
+        window.where = where;
+        window.doc = doc;
+        window.updateDoc = updateDoc;
+        window.deleteDoc = deleteDoc;
+        window.onSnapshot = onSnapshot;
+        window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.onAuthStateChanged = onAuthStateChanged;
+        window.signOut = signOut;
+    </script>
+</head>
+<body>
+    <!-- Cabeçalho -->
+    <header>
+        <div class="container">
+            <div class="logo">
+                <h1>Moda<span>Style</span></h1>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#">Início</a></li>
+                    <li><a href="#produtos">Produtos</a></li>
+                    <li><a href="#sobre">Sobre</a></li>
+                    <li><a href="#contato">Contato</a></li>
+                </ul>
+            </nav>
+            <div class="user-actions">
+                <button id="btn-login" class="btn-login" onclick="abrirModalLogin()">Entrar</button>
+                <div class="carrinho-icon" onclick="abrirCarrinho()">
+                    🛒 <span id="carrinho-count">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner -->
+    <section class="banner">
+        <div class="container">
+            <div class="banner-content">
+                <h2>Coleção Verão 2026</h2>
+                <p>Até 40% off em toda loja</p>
+                <a href="#produtos" class="btn">Comprar Agora</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Produtos -->
+    <section id="produtos" class="produtos">
+        <div class="container">
+            <h2 class="section-title">Nossos Produtos</h2>
+            <div class="filtros">
+                <button class="filtro-btn active" data-categoria="todos">Todos</button>
+                <button class="filtro-btn" data-categoria="camisetas">Camisetas</button>
+                <button class="filtro-btn" data-categoria="calcas">Calças</button>
+                <button class="filtro-btn" data-categoria="vestidos">Vestidos</button>
+            </div>
+            <div id="loading" class="loading">Carregando produtos...</div>
+            <div class="produtos-grid" id="produtos-grid"></div>
+        </div>
+    </section>
+
+    <!-- Sobre -->
+    <section id="sobre" class="sobre">
+        <div class="container">
+            <div class="sobre-content">
+                <h2>Sobre Nós</h2>
+                <p>A ModaStyle nasceu com o propósito de oferecer roupas de qualidade com preços acessíveis. Trabalhamos com moda sustentável e peças que combinam estilo, conforto e durabilidade.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contato -->
+    <section id="contato" class="contato">
+        <div class="container">
+            <h2 class="section-title">Fale Conosco</h2>
+            <div class="contato-content">
+                <form id="form-contato">
+                    <input type="text" id="contato-nome" placeholder="Seu nome" required>
+                    <input type="email" id="contato-email" placeholder="Seu e-mail" required>
+                    <textarea id="contato-mensagem" placeholder="Sua mensagem" rows="5" required></textarea>
+                    <button type="submit" class="btn">Enviar Mensagem</button>
+                </form>
+                <div class="info-contato">
+                    <p>📞 (11) 9999-9999</p>
+                    <p>✉ contato@modastyle.com</p>
+                    <p>📍 Rua da Moda, 123 - São Paulo, SP</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 ModaStyle - Todos os direitos reservados</p>
+        </div>
+    </footer>
+
+    <!-- Modal Login -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="fecharModalLogin()">&times;</span>
+            <h2>Acesso à Loja</h2>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="trocarTab('login')">Login</button>
+                <button class="tab-btn" onclick="trocarTab('cadastro')">Cadastro</button>
+            </div>
+            <div id="tab-login" class="tab-content active">
+                <form id="form-login">
+                    <input type="email" id="login-email" placeholder="E-mail" required>
+                    <input type="password" id="login-senha" placeholder="Senha" required>
+                    <button type="submit" class="btn">Entrar</button>
+                </form>
+            </div>
+            <div id="tab-cadastro" class="tab-content">
+                <form id="form-cadastro">
+                    <input type="text" id="cadastro-nome" placeholder="Nome completo" required>
+                    <input type="email" id="cadastro-email" placeholder="E-mail" required>
+                    <input type="password" id="cadastro-senha" placeholder="Senha (mínimo 6 caracteres)" required>
+                    <button type="submit" class="btn">Cadastrar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Carrinho -->
+    <div id="carrinho-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="fecharCarrinho()">&times;</span>
+            <h2>Seu Carrinho</h2>
+            <div id="carrinho-itens"></div>
+            <div class="carrinho-total">
+                <strong>Total: R$ <span id="carrinho-total">0.00</span></strong>
+            </div>
+            <button class="btn" onclick="finalizarCompra()">Finalizar Compra</button>
+        </div>
+    </div>
+
+    <script src="firebase-script.js" type="module"></script>
+</body>
+</html>
